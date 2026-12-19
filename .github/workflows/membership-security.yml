@@ -35,3 +35,9 @@ jobs:
           if-no-files-found: error
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-browser-test-errors
+          path: development/test-results/
+          if-no-files-found: ignore

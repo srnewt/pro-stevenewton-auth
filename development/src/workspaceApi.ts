@@ -5,8 +5,10 @@ import { assertId } from './ids';
 
 export type Item<T> = T & { id:string };
 export type Profile = { displayName:string; email:string };
-export type Form = { title:string; instructions:string; published:boolean };
-export type Submission = { formId:string; responseText:string; status:'draft'|'submitted'|'reviewed' };
+export type FormField={label:string;type:'text'|'longText'|'dropdown'|'checkbox'|'date';required:boolean;options:string[]};
+export type Answer=string|boolean|null;
+export type Form = { title:string; instructions:string; published:boolean; fields?:FormField[] };
+export type Submission = { formId:string; responseText:string; status:'draft'|'submitted'|'reviewed';formFields?:FormField[];answers?:Answer[] };
 export type Assignment = { title:string; prompt:string; dueAt:Timestamp|null; status:'open'|'completed'|'cancelled' };
 export type Feedback = { submissionId:string; message:string };
 export type Catalog = { title:string; teaser:string; slug:string; coverUrl:string; published:boolean; publicAccess:boolean; requiredTier:number };
@@ -20,7 +22,7 @@ export function workspaceApi(db:Firestore,auth:Auth,siteId:string) {
     async profile(){const snap=await getDocFromServer(doc(site,'profiles',ownId()));return snap.exists()?snap.data() as Profile:null;},
     async saveProfile(displayName:string){const uid=ownId(),email=auth.currentUser?.email;if(!email)throw new Error('Email unavailable.');const target=doc(site,'profiles',uid);const snap=await getDocFromServer(target);if(snap.exists())await updateDoc(target,{displayName,email,updatedAt:serverTimestamp()});else await setDoc(target,{displayName,email,...times()});},
     async loadWorkspace(){const uid=ownId();const [forms,submissions,assignments,feedback]=await Promise.all([list<Form>(query(collection(site,'forms'),where('published','==',true))),list<Submission>(userCollection(uid,'submissions')),list<Assignment>(userCollection(uid,'assignments')),list<Feedback>(userCollection(uid,'feedback'))]);return {forms,submissions,assignments,feedback};},
-    async submit(formId:string,responseText:string,status:'draft'|'submitted',id?:string){assertId(formId);const uid=ownId(),path=userCollection(uid,'submissions');if(id){assertId(id);await updateDoc(doc(path,id),{responseText,status,updatedAt:serverTimestamp()});return id;}return (await addDoc(path,{formId,responseText,status,...times()})).id;},
+    async submit(formId:string,responseText:string,status:'draft'|'submitted',id?:string,structured?:{formFields:FormField[];answers:Answer[]}){assertId(formId);const uid=ownId(),path=userCollection(uid,'submissions');const values={responseText,status,...structured};if(id){assertId(id);await updateDoc(doc(path,id),{...values,updatedAt:serverTimestamp()});return id;}return (await addDoc(path,{formId,...values,...times()})).id;},
     async listMembers(){const [members,profiles]=await Promise.all([list<Member>(collection(site,'members')),list<Profile>(collection(site,'profiles'))]);const byId=new Map(profiles.map(p=>[p.id,p]));return members.map(m=>({...m,profile:byId.get(m.id)}));},
     async setMembership(uid:string,status:Member['status'],tier:number,expiresAt:Timestamp|null){assertId(uid);await updateDoc(doc(site,'members',uid),{status,tier,expiresAt,updatedAt:serverTimestamp()});},
     async listMemberWork(uid:string){const [submissions,assignments,feedback]=await Promise.all([list<Submission>(userCollection(uid,'submissions')),list<Assignment>(userCollection(uid,'assignments')),list<Feedback>(userCollection(uid,'feedback'))]);return {submissions,assignments,feedback};},

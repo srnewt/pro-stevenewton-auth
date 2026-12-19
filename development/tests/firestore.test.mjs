@@ -127,3 +127,27 @@ test('only scoped administrator can create and update assignments and feedback',
   await assertFails(setDoc(ref(ctx('admin'),`${base}/members/bob/feedback/new`),{submissionId:'example',message:'Wrong owner',...times()}));
   await assertFails(setDoc(ref(ctx('alice'),`${base}/members/alice/feedback/new2`),{submissionId:'example',message:'Self review',...times()}));
 });
+test('configurable forms enforce required and typed answers and immutable schema',async()=>{
+  const fields=[{label:'Name',type:'text',required:true,options:[]},{label:'Description',type:'longText',required:false,options:[]},{label:'Category',type:'dropdown',required:true,options:['A','B']},{label:'Acknowledgment',type:'checkbox',required:true,options:[]},{label:'Date',type:'date',required:true,options:[]}];
+  const adminDb=ctx('admin');await assertSucceeds(setDoc(ref(adminDb,`${base}/forms/structured`),{title:'Structured',instructions:'Complete fields',published:true,fields,...times()}));
+  const db=ctx('alice'),target=submission(db,'alice','structured');
+  const payload={formId:'structured',responseText:'',formFields:fields,answers:[null,null,null,null,null],status:'draft',...times()};
+  await assertSucceeds(setDoc(target,payload));
+  await assertFails(updateDoc(target,{status:'submitted',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(target,{answers:['Name','Long','Fake',true,'2026-12-19'],status:'submitted',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(target,{answers:['Name','Long','A',false,'2026-12-19'],status:'submitted',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(target,{answers:['Name','Long','A',true,'not-date'],status:'submitted',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(target,{formFields:fields.slice(0,1),answers:['Name'],status:'submitted',updatedAt:serverTimestamp()}));
+  await assertFails(setDoc(submission(db,'alice','bypass'),{formId:'structured',responseText:'bypass',status:'submitted',...times()}));
+  await assertSucceeds(updateDoc(target,{answers:['Name','Long','A',true,'2026-12-19'],status:'submitted',updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(submission(adminDb,'alice','structured'),{status:'reviewed',updatedAt:serverTimestamp()}));
+  await assertFails(getDoc(submission(ctx('bob'),'alice','structured')));
+});
+test('owner-only collection queries match the workspace data layer',async()=>{
+  const db=ctx('alice');
+  await assertSucceeds(getDocs(query(collection(db,`${base}/forms`),where('published','==',true))));
+  for(const name of ['submissions','assignments','feedback'])await assertSucceeds(getDocs(collection(db,`${base}/members/alice/${name}`)));
+  await assertFails(getDocs(collection(db,`${base}/members/bob/submissions`)));
+  await assertSucceeds(getDocs(collection(ctx('admin'),`${base}/members`)));
+  await assertSucceeds(getDocs(collection(ctx('admin'),`${base}/profiles`)));
+});

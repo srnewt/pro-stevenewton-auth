@@ -32,7 +32,7 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 04.06 | Edits/access changes | Partial | Stable IDs, drafts and private/public controls; revision and purge workflows pending. |
 | 04.07 | Assets and embeds | Partial | Plain text prevents unsafe rich embed rendering; private media intentionally unavailable. |
 | 05.01 | Private workspace | Drafted | Owner-only views; integration checks pending. |
-| 05.02 | Submission form | Partial | Bounded text form and rules; multi-field schema and form-builder controls remaining. |
+| 05.02 | Submission form | Partial | Bounded structured form builder drafted; expanded rule tests running. |
 | 05.03 | My submissions | Drafted | Draft/submitted/reviewed views; rules tested. |
 | 05.04 | Assignments | Drafted | Admin create/complete, owner read; rules tested. |
 | 05.05 | Private feedback | Drafted | Admin feedback linked to same-owner submission; rules tested. Replies pending. |
