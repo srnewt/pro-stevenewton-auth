@@ -20,8 +20,8 @@ service cloud.firestore {
     function bodyReadable(s,c) { return siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/catalog/$(c)) && catalog(s,c).published == true && (catalog(s,c).publicAccess == true || (active(s) && member(s).tier >= catalog(s,c).requiredTier)); }
     function profileShape(d) { return d.keys().hasAll(['displayName','email','createdAt','updatedAt']) && d.keys().hasOnly(['displayName','email','createdAt','updatedAt']) && str(d.displayName,120) && str(d.email,320) && d.email == request.auth.token.email; }
     function bodyShape(d) { return d.keys().hasAll(['text','createdAt','updatedAt']) && d.keys().hasOnly(['text','createdAt','updatedAt']) && str(d.text,100000); }
-    function optionAt(opts,i) { return opts.size() <= i || (opts[i] is string && opts[i].matches('^.{1,100}$')); }
-    function optionsShape(opts,kind) { return opts is list && (kind!='dropdown' ? opts.size()==0 : opts.size()>=1 && opts.size()<=4 && opts.toSet().size()==opts.size() && optionAt(opts,0) && optionAt(opts,1) && optionAt(opts,2) && optionAt(opts,3)); }
+    function optionList(opts) { let joined=opts.join('|'); return joined.matches('^[^|]{1,100}([|][^|]{1,100}){0,3}$') && joined.split('[|]')==opts && opts.toSet().size()==opts.size(); }
+    function optionsShape(opts,kind) { return opts is list && (kind!='dropdown' ? opts.size()==0 : opts.size()>=1 && opts.size()<=4 && optionList(opts)); }
     function fieldShape(f) { return f is map && f.keys().hasOnly(['label','type','required','options']) && str(f.label,120) && f.label.size()>0 && f.type in ['text','longText','dropdown','checkbox','date'] && f.required is bool && optionsShape(f.options,f.type); }
     function fieldAt(fields,i) { return fields.size()<=i || fieldShape(fields[i]); }
     function fieldsShape(fields) { return fields is list && fields.size()<=5 && fieldAt(fields,0) && fieldAt(fields,1) && fieldAt(fields,2) && fieldAt(fields,3) && fieldAt(fields,4); }

@@ -156,3 +156,8 @@ test('maximum structured form stays within Firestore rule evaluation limits',asy
   await assertSucceeds(setDoc(ref(ctx('admin'),`${base}/forms/max`),{title:'Maximum',instructions:'Bounded choices',published:true,fields,...times()}));
   await assertSucceeds(setDoc(submission(ctx('alice'),'alice','max'),{formId:'max',responseText:'',formFields:fields,answers:Array(5).fill('Option 1'),status:'submitted',...times()}));
 });
+test('dropdown definition rejects invalid options and extra properties',async()=>{
+ const db=ctx('admin'); const target=ref(db,`${base}/forms/invalid`); const f={label:'Choose',type:'dropdown',required:true,options:['A','B']};
+ for(const options of [[1,'B'],['A','A'],['','B'],['A|B'],Array(5).fill('A')])await assertFails(setDoc(target,{title:'Invalid',instructions:'',published:true,fields:[{...f,options}],...times()}));
+ await assertFails(setDoc(target,{title:'Invalid',instructions:'',published:true,fields:[{...f,unexpected:true}],...times()}));
+});
