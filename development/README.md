@@ -30,3 +30,5 @@ The workspace and administration views cover the initial private submission work
 Run `npx playwright install chromium`, then `npm run test:e2e`. The suite starts local Auth and Firestore emulators, seeds exclusively synthetic users and records, launches a local React preview, and checks authenticated access, private submission and admin review. The test runner refuses to initialize the admin SDK unless both localhost emulator environment variables are set. Nothing deploys.
 
 Configurable submission fields support short/long text, dropdown, checkbox and date, with server-validated type, required and length constraints plus immutable submission field snapshots. The structured-form suite is part of the emulator checks.
+
+The CMS starter adapter lives in `framer-plugin/Publisher.tsx`, paired with the public-only catalog projection in `src/catalogSync.mjs`. It requires a real managed collection and editor-side testing; see `docs/PUBLISHING.md`.

@@ -25,9 +25,9 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 03.06 | Membership status/navigation | Drafted | Status and tier view; Framer nav integration pending. |
 | 03.07 | Component portability | Drafted | Framer controls and ESM bundle build; live editor test required. |
 | 04.01 | CMS-free publishing | Drafted | Private body and catalog atomic write, administrator text editor. |
-| 04.02 | Framer CMS catalog | Not started | Requires pilot Framer editor and collection configuration. |
-| 04.03 | Framer publishing plugin | Not started | Verify supported plugin workflow after code component test. |
-| 04.04 | Notion mapping | Not started | Optional source workflow. |
+| 04.02 | Framer CMS catalog | Drafted | Safe projected metadata schema; actual collection and detail template need pilot editor. |
+| 04.03 | Framer publishing plugin | Drafted | Authenticated CMS adapter and safe preview/apply helper; actual starter plugin installation pending. |
+| 04.04 | Notion mapping | Drafted | Private authoring mapping described; no source database chosen. |
 | 04.05 | Manual Notion publisher | Not started | Optional local trusted publishing workflow. |
 | 04.06 | Edits/access changes | Partial | Stable IDs, drafts and private/public controls; revision and purge workflows pending. |
 | 04.07 | Assets and embeds | Partial | Plain text prevents unsafe rich embed rendering; private media intentionally unavailable. |

@@ -1,0 +1,9 @@
+export type PublicRecord={id:string;title:string;teaser:string;slug:string;coverUrl:string;published:boolean;publicAccess:boolean;requiredTier:number};
+export type ManagedField={id:string;name:string;type:'string'};
+export type ManagedItem={id:string;slug:string;fieldData:Record<string,{type:'string';value:string}>};
+export type ManagedCollectionLike={getPluginData(key:string):Promise<string|null|undefined>;setPluginData(key:string,value:string):Promise<void>;getFields():Promise<{id:string;type:string}[]>;setFields(fields:ManagedField[]):Promise<void>;getItemIds():Promise<string[]>;addItems(items:ManagedItem[]):Promise<void>;removeItems(ids:string[]):Promise<void>};
+export type SyncPlan={siteId:string;createSchema:boolean;items:ManagedItem[];stale:string[]};
+export const FIELDS:ReadonlyArray<ManagedField>;
+export function projectCatalog(records:PublicRecord[]):ManagedItem[];
+export function previewManagedSync(collection:ManagedCollectionLike,siteId:string,records:PublicRecord[]):Promise<SyncPlan>;
+export function applyManagedSync(collection:ManagedCollectionLike,plan:SyncPlan,options?:{confirmStaleRemoval:boolean}):Promise<{upserted:number;removed:number}>;
