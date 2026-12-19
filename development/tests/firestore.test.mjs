@@ -11,7 +11,7 @@ const now = Timestamp.fromMillis(1000);
 const stamp = {createdAt: now, updatedAt: now};
 const times = () => ({createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
 const membership = (role, tier, status='active', expiresAt=null) => ({role,tier,status,expiresAt,...stamp});
-const ctx = (uid, verified=true) => env.authenticatedContext(uid,{email_verified:verified}).firestore();
+const ctx = (uid, verified=true) => env.authenticatedContext(uid,{email_verified:verified,email:`${uid}@example.test`}).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 const ref = (db,p) => doc(db,p);
 const member = (db,u) => ref(db,`${base}/members/${u}`);
@@ -95,4 +95,35 @@ test('private fields cannot be added to public catalog documents',async()=>{
 });
 test('unmatched paths are denied',async()=>{
   await assertFails(setDoc(ref(ctx('admin'),'unexpected/path'),{secret:'x'}));
+});
+test('verified pending profiles bind to real Auth email and cannot be read by other members',async()=>{
+  const db=ctx('newuser');
+  await assertSucceeds(setDoc(member(db,'newuser'),{role:'member',status:'pending',tier:0,expiresAt:null,...times()}));
+  const p=ref(db,`${base}/profiles/newuser`);
+  await assertFails(setDoc(p,{displayName:'New user',email:'fake@example.test',...times()}));
+  await assertSucceeds(setDoc(p,{displayName:'New user',email:'newuser@example.test',...times()}));
+  await assertSucceeds(getDoc(p));
+  await assertSucceeds(getDoc(ref(ctx('admin'),`${base}/profiles/newuser`)));
+  await assertFails(getDoc(ref(ctx('bob'),`${base}/profiles/newuser`)));
+  await assertFails(updateDoc(p,{email:'fake@example.test',updatedAt:serverTimestamp()}));
+});
+test('site disable blocks previously entitled user and scopes administrator',async()=>{
+  await env.withSecurityRulesDisabled(c=>updateDoc(ref(c.firestore(),base),{enabled:false}));
+  await assertFails(getDoc(member(ctx('alice'),'alice')));
+  await assertFails(getDoc(body(ctx('alice'),'premium')));
+  await assertFails(getDoc(body(guest(),'free')));
+  await assertFails(getDocs(collection(ctx('admin'),`${base}/members`)));
+});
+test('only scoped administrator can create and update assignments and feedback',async()=>{
+  const a=ref(ctx('admin'),`${base}/members/alice/assignments/new`);
+  const assignment={title:'Task',prompt:'Private instructions',dueAt:null,status:'open',...times()};
+  await assertSucceeds(setDoc(a,assignment));
+  await assertSucceeds(getDoc(ref(ctx('alice'),`${base}/members/alice/assignments/new`)));
+  await assertFails(getDoc(ref(ctx('bob'),`${base}/members/alice/assignments/new`)));
+  await assertFails(updateDoc(ref(ctx('alice'),`${base}/members/alice/assignments/new`),{status:'completed',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(ref(ctx('outsider'),`${base}/members/alice/assignments/new`),{status:'completed',updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(a,{status:'completed',updatedAt:serverTimestamp()}));
+  await assertSucceeds(setDoc(ref(ctx('admin'),`${base}/members/alice/feedback/new`),{submissionId:'example',message:'Private review',...times()}));
+  await assertFails(setDoc(ref(ctx('admin'),`${base}/members/bob/feedback/new`),{submissionId:'example',message:'Wrong owner',...times()}));
+  await assertFails(setDoc(ref(ctx('alice'),`${base}/members/alice/feedback/new2`),{submissionId:'example',message:'Self review',...times()}));
 });

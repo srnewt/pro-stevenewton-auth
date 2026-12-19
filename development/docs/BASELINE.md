@@ -22,3 +22,5 @@ Pilot site: `bsh.stevenewton.me`. Stable application site ID: `bsh-personal`. Th
 - Isolated emulator test suite: drafted; execution must be verified before pilot use.
 - GitHub Actions first emulator run succeeded: 8 test cases passed, 0 failed. Existing production systems were not used in that run.
 - React membership client and Framer adapter: implemented as initial source drafts; TypeScript validation and live Framer compatibility still pending.
+- Second GitHub Actions run: emulator security suite passed again, and React membership SDK/UI TypeScript check passed.
+- Added private workspace, text submission, member review, assignment, feedback and direct content/form administration drafts; expanded test coverage. These changes require another CI run and live pilot testing.

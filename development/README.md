@@ -20,3 +20,5 @@ See `docs/SCHEMA.md` for the initial document model and `docs/BASELINE.md` for s
 `src/membership.ts` provides authenticated sessions, a verified membership listener, registration/recovery, membership requests and server-only content reads. `src/Portal.tsx` provides the account and gated-content UI. `framer/Membership.tsx` exposes configurable Framer properties. See `docs/FRAMER-INSTALL.md` for the development install procedure; the Framer adapter requires live preview validation.
 
 Run `npm run typecheck` to check the SDK and React UI. The Framer runtime/adapter itself is intentionally not part of that standalone TypeScript check.
+
+The workspace and administration views cover the initial text submission workflow, private review, assignments, member approval and direct article publishing. They are not yet a complete CMS integration or dynamic multi-field form builder.

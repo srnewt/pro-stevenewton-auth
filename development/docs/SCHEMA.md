@@ -1,12 +1,12 @@
 # Firestore draft schema (v0.1)
 
-Every document lives beneath `sites/{siteId}`. Auth UID is the membership/profile key. Server-side security rules, not rendered page components, govern access. A verified email is required for private data; a missing, pending, revoked, suspended, or expired membership cannot read it.
+Every document lives beneath `sites/{siteId}`. Auth UID is the membership/profile key. Server-side security rules, not rendered page components, govern access. A verified email is required for private data. Inactive members cannot read private content or work; they can still read their own enrollment and profile.
 
 | Path | Data | Access |
 |---|---|---|
 | `sites/{siteId}` | site configuration and enabled flag | public read; trusted provisioning only |
 | `members/{uid}` | role (`member` or `admin`), status, tier (0–3), expiry, timestamps | own get, scoped admin management; initial admin trusted provision only |
-| `profiles/{uid}` | displayName, timestamps | active owner and scoped admin |
+| `profiles/{uid}` | verified email, displayName, timestamps | verified owner with membership and scoped admin |
 | `catalog/{contentId}` | title, teaser, slug, public cover URL, published, requiredTier (0–3), publicAccess, timestamps | published metadata public; admin drafts |
 | `bodies/{contentId}` | bounded plain text body, timestamps | catalog-derived access; no private body in CMS |
 | `forms/{formId}` | title, instructions, published, timestamps | active members, admin |

@@ -1,12 +1,14 @@
 import { initializeApp, getApps, type FirebaseOptions } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, reload, type User } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, setDoc, serverTimestamp, onSnapshot, type Timestamp, type Unsubscribe } from 'firebase/firestore';
+import { workspaceApi } from "./workspace";
+import { assertId } from "./ids";
+
+
 
 export type Member = { role: 'member'|'admin'; status: 'pending'|'active'|'suspended'|'revoked'; tier: number; expiresAt: Timestamp|null };
 export type PortalState = { kind: 'loading'|'guest'|'unverified'|'unregistered'|'pending'|'denied'|'active'|'error'; user?:User; member?:Member; error?:string };
 export type Config = { firebase:FirebaseOptions; siteId:string };
-const idPattern = /^[a-zA-Z0-9_-]{1,128}$/;
-export function assertId(id:string) { if (!idPattern.test(id)) throw new Error('Invalid site or content identifier.'); }
 export function message(error:unknown):string {
   const code = typeof error==='object' && error && 'code' in error ? String(error.code):'';
   if(code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Unable to sign in with those credentials.';
@@ -59,13 +61,13 @@ export function createPortal({firebase,siteId}:Config) {
     return ()=>{seq++;stop?.();clearTimeout(timer);unsubscribe();};
   }
   return {
-    subscribe, auth,
+    subscribe, auth, workspace: workspaceApi(db,auth,siteId),
     async login(email:string,password:string){await signInWithEmailAndPassword(auth,email.trim(),password);},
     async register(email:string,password:string){const {user}=await createUserWithEmailAndPassword(auth,email.trim(),password);await sendEmailVerification(user);},
     async recovery(email:string){await sendPasswordResetEmail(auth,email.trim());},
     async resend(){if(auth.currentUser)await sendEmailVerification(auth.currentUser);},
     async logout(){await signOut(auth);},
-    async requestMembership(){const user=auth.currentUser;if(!user)throw new Error('Sign in first.');await reload(user);if(!user.emailVerified)throw new Error('Verify your email first.');await user.getIdToken(true);const target=membership(user.uid);const existing=await getDocFromServer(target);if(existing.exists())return;await setDoc(target,{role:'member',status:'pending',tier:0,expiresAt:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});},
+    async requestMembership(){const user=auth.currentUser;if(!user)throw new Error('Sign in first.');await reload(user);if(!user.emailVerified)throw new Error('Verify your email first.');await user.getIdToken(true);const target=membership(user.uid);const existing=await getDocFromServer(target);if(!existing.exists())await setDoc(target,{role:'member',status:'pending',tier:0,expiresAt:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const api=workspaceApi(db,auth,siteId);if(!(await api.profile()))await api.saveProfile('');},
     async getContent(id:string){assertId(id);const snap=await getDocFromServer(doc(db,'sites',siteId,'bodies',id));if(!snap.exists())throw new Error('Content unavailable.');return String(snap.data().text??'');}
   };
 }

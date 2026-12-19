@@ -17,7 +17,7 @@ service cloud.firestore {
     function catalogShape(d) { return d.keys().hasAll(['title','teaser','slug','coverUrl','published','publicAccess','requiredTier','createdAt','updatedAt']) && d.keys().hasOnly(['title','teaser','slug','coverUrl','published','publicAccess','requiredTier','createdAt','updatedAt']) && str(d.title,200) && str(d.teaser,1500) && str(d.slug,160) && str(d.coverUrl,1000) && d.published is bool && d.publicAccess is bool && tier(d.requiredTier); }
     function catalog(s,c) { return get(/databases/$(database)/documents/sites/$(s)/catalog/$(c)).data; }
     function bodyReadable(s,c) { return siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/catalog/$(c)) && catalog(s,c).published == true && (catalog(s,c).publicAccess == true || (active(s) && member(s).tier >= catalog(s,c).requiredTier)); }
-    function profileShape(d) { return d.keys().hasAll(['displayName','createdAt','updatedAt']) && d.keys().hasOnly(['displayName','createdAt','updatedAt']) && str(d.displayName,120); }
+    function profileShape(d) { return d.keys().hasAll(['displayName','email','createdAt','updatedAt']) && d.keys().hasOnly(['displayName','email','createdAt','updatedAt']) && str(d.displayName,120) && str(d.email,320) && d.email == request.auth.token.email; }
     function bodyShape(d) { return d.keys().hasAll(['text','createdAt','updatedAt']) && d.keys().hasOnly(['text','createdAt','updatedAt']) && str(d.text,100000); }
     function formShape(d) { return d.keys().hasAll(['title','instructions','published','createdAt','updatedAt']) && d.keys().hasOnly(['title','instructions','published','createdAt','updatedAt']) && str(d.title,200) && str(d.instructions,5000) && d.published is bool; }
     function submissionShape(d) { return d.keys().hasAll(['formId','responseText','status','createdAt','updatedAt']) && d.keys().hasOnly(['formId','responseText','status','createdAt','updatedAt']) && d.formId is string && d.formId.matches('^[A-Za-z0-9_-]{1,128}$') && str(d.responseText,20000) && d.status in ['draft','submitted','reviewed']; }
@@ -28,7 +28,7 @@ service cloud.firestore {
       allow get: if resource.data.enabled == true;
       allow list, write: if false;
       match /members/{u} {
-        allow get: if own(u) || admin(s);
+        allow get: if (siteEnabled(s) && own(u)) || admin(s);
         allow list: if admin(s);
         allow create: if siteEnabled(s) && memberShape(request.resource.data) && created(request.resource.data) && request.resource.data.role == 'member' && ((own(u) && request.resource.data.status == 'pending' && request.resource.data.tier == 0 && request.resource.data.expiresAt == null) || admin(s));
         allow update: if admin(s) && resource.data.role == 'member' && request.resource.data.role == 'member' && memberShape(request.resource.data) && updated(request.resource.data);
@@ -51,9 +51,9 @@ service cloud.firestore {
         }
       }
       match /profiles/{u} {
-        allow read: if ownerActive(s,u) || admin(s);
-        allow create: if ownerActive(s,u) && profileShape(request.resource.data) && created(request.resource.data);
-        allow update: if ownerActive(s,u) && profileShape(request.resource.data) && updated(request.resource.data);
+        allow read: if (own(u) && siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/members/$(u))) || admin(s);
+        allow create: if (own(u) && siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/members/$(u))) && profileShape(request.resource.data) && created(request.resource.data);
+        allow update: if (own(u) && siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/members/$(u))) && profileShape(request.resource.data) && updated(request.resource.data);
       }
       match /catalog/{c} {
         allow read: if admin(s) || (siteEnabled(s) && resource.data.published == true);

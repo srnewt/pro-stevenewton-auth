@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal, message, type Config, type PortalState } from './membership';
+import { Workspace } from './Workspace';
+import { Admin } from './Admin';
 
-export type PortalProps = Config & { view?:'account'|'content'; contentId?:string; accent?:string; style?:React.CSSProperties; };
+
+export type PortalProps = Config & { view?:'account'|'content'|'workspace'|'admin'; contentId?:string; accent?:string; style?:React.CSSProperties; };
 const field:React.CSSProperties={width:'100%',boxSizing:'border-box',padding:'11px 12px',border:'1px solid #d3d7df',borderRadius:8,font:'inherit',background:'#fff',color:'#16202a'};
 export function Portal({firebase,siteId,view='account',contentId='',accent='#1464bf',style}:PortalProps){
   const configKey=JSON.stringify(firebase);
@@ -29,10 +32,13 @@ export function Portal({firebase,siteId,view='account',contentId='',accent='#146
       </form><div style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between'}}>{mode==='login'?<>{link('Create an account',()=>{setNotice('');setMode('register')})}{link('Forgot password?',()=>{setNotice('');setMode('reset')})}</>:link('Back to sign in',()=>{setNotice('');setMode('login')})}</div></>}
     {state.kind==='unverified'&&<>{heading('Verify your email')}<p>Check your inbox, then return here to continue.</p>{link('I have verified my email',()=>setEpoch(n=>n+1))}{button('Resend verification email',async()=>{await client.resend();setNotice('Verification email sent.')})}</>}
     {state.kind==='unregistered'&&<>{heading('Request membership')}<p>Your email is verified. Request access to this site.</p>{button('Request access',client.requestMembership)}</>}
-    {state.kind==='pending'&&<>{heading('Approval pending')}<p>Your request is awaiting approval.</p></>}
+    {state.kind==='pending'&&<>{heading('Approval pending')}<p>Your request is awaiting approval.</p>{link('Refresh membership request',()=>void action(client.requestMembership))}</>}
     {state.kind==='denied'&&<>{heading('Access unavailable')}<p>Your membership is not active. Contact the site administrator.</p></>}
     {state.kind==='active'&&view==='account'&&<>{heading('Your membership')}<p style={{margin:0,overflowWrap:'anywhere'}}>{state.user?.email}</p><div style={{background:'#eef4f9',borderRadius:8,padding:12}}>Membership: {state.member?.tier===0?'Free':`Pro ${state.member?.tier}`} · {state.member?.role==='admin'?'Administrator':'Member'}</div></>}
     {state.kind==='active'&&view==='content'&&(contentError?<p role="alert">{contentError}</p>:content===null?<p role="status">Loading protected content…</p>:<div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{content}</div>)}
+    {state.kind==='active'&&view==='workspace'&&<Workspace key={state.user?.uid} api={client.workspace}/>}
+    {state.kind==='active'&&view==='admin'&&(state.member?.role==='admin'?<Admin key={state.user?.uid} api={client.workspace}/>:<p role="alert">Administrator access required.</p>)}
+
     {['unverified','unregistered','pending','denied','active','error'].includes(state.kind)&&state.user&&link('Sign out',()=>void action(client.logout))}
     {notice&&<p role="status" style={{margin:0}}>{notice}</p>}
   </section>
