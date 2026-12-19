@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import { Timestamp } from 'firebase/firestore';
-import type { WorkspaceApi,Catalog,Form } from './workspace';
+import type { WorkspaceApi,Catalog,Form } from './workspaceApi';
 import { message,type Member } from './membership';
 import { Action,inputStyle,panelStyle } from './Workspace';
 const blankCatalog:Catalog={title:'',teaser:'',slug:'',coverUrl:'',published:false,publicAccess:false,requiredTier:1};

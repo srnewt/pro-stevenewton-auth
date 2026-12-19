@@ -1,0 +1,11 @@
+# Pilot setup and cutover gates
+
+This is an operator checklist, not permission to make production changes.
+
+1. Confirm the existing Firebase project and existing Auth providers/authorized domains, sign-in flows, existing Firestore database and security rules, quotas, billing plan and database location. Do not replace unrelated Firestore rules. Keep the original Firebase user UIDs and credentials.
+2. Confirm which already-existing verified personal account is the initial administrator. Review the trusted `scripts/bootstrap-admin.mjs` script. It is read-only by default; applying requires the exact project confirmation and uses Application Default Credentials (or both synthetic local emulators). It will not elevate an existing ordinary member, overwrite roles, or enable a newly created site. A newly provisioned site remains disabled pending approval.
+3. Confirm membership tiers and review existing members with the owner. Browser localStorage is not trustworthy evidence of access; do not blindly import its approvals. Provision an owner-approved mapping by Firebase UID, and retain records of changes without copying passwords or session tokens.
+4. Audit public Framer pages, custom code, CMS fields and assets for any private body or embed URL before cutover. Duplicate the project for testing; use only synthetic data. Verify code component bundle import and all preview flows, especially auth across the chosen domain and authorized domains. Do not change DNS during this stage.
+5. Review Firestore rules and site isolation with emulator test results. Validate denied direct requests, not just the UI. Ensure no public CMS data contains sensitive content. Test real-device browser flows on the isolated pilot.
+6. Obtain explicit production approval after the pilot passes. Plan the rollback from the pinned legacy commit and current deployment, confirm current DNS and host, deploy reviewed rules, activate the site intentionally and verify the existing accounts. No billing or storage upgrades are included.
+7. Define account closure, private data export/deletion, retention, and authorized operator workflows before collecting genuine sensitive client information. Revocation prevents future authorization; content already saved by a member cannot be retracted.

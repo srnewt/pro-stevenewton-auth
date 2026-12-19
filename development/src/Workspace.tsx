@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import type {WorkspaceApi,Item,Submission} from './workspace';
+import type {WorkspaceApi,Item,Submission} from './workspaceApi';
 import {message} from './membership';
 
 export const inputStyle:React.CSSProperties={font:'inherit',padding:10,border:'1px solid #cbd2dc',borderRadius:8,color:'#172333',background:'white',boxSizing:'border-box',width:'100%'};

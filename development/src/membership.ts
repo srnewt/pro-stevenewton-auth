@@ -1,7 +1,7 @@
 import { initializeApp, getApps, type FirebaseOptions } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, reload, type User } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, getDocFromServer, setDoc, serverTimestamp, onSnapshot, type Timestamp, type Unsubscribe } from 'firebase/firestore';
-import { workspaceApi } from "./workspace";
+import { workspaceApi } from "./workspaceApi";
 import { assertId } from "./ids";
 
 
