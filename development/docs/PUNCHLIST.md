@@ -7,8 +7,8 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 01.01 | Inventory original project | Partial | Pinned GitHub source recovered; Vercel deployed commit and Firebase users still unverified. |
 | 01.02 | Development branch and backup | Validated | Separate branch and pinned rollback commit; no main merge. |
 | 01.03 | Project boundaries | Drafted | Stable site ID, synthetic demo project and separate unrelated projects documented; real environment pending. |
-| 01.04 | Test harness | Validated (CI) | GitHub Actions emulator checks; local tools not required for CI. Browser integration in progress. |
-| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures; multi-field forms pending. |
+| 01.04 | Test harness | Validated (CI) | GitHub Actions emulator checks; local tools not required for CI. Chromium workflow passed. |
+| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures and bounded structured forms; live setup pending. |
 | 02.02 | Enable Firestore safely | Blocked | Firebase console access and existing rules/location review required. |
 | 02.03 | Migrate authentication | Drafted | Auth SDK and flows built; verify existing real accounts later. |
 | 02.04 | Bootstrap admin | Drafted | Trusted dry-run-by-default script; owner identity and explicit production approval required. |
@@ -18,7 +18,7 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 02.08 | Account privacy | Validated (rules) | Verified email, own profile and cross-user/cross-site isolation tested. |
 | 02.09 | Security lifecycle | Partial | Revocation tests and cutover notes; full export/erasure/retention procedures remaining. |
 | 03.01 | Shared SDK | Drafted | Typed React/Firebase client, server reads; Framer compatibility gate. |
-| 03.02 | Login/registration | Drafted | Source built; email and existing-user workflows not live tested. |
+| 03.02 | Login/registration | Drafted | Synthetic sign-in passed; signup email and existing real accounts not live tested. |
 | 03.03 | Recovery/account | Drafted | Reset, logout, profile editing and status; email flow pending. |
 | 03.04 | Access gate | Drafted | Verified state + server rules tests; integration checks pending. |
 | 03.05 | Secure content | Drafted | Plain-text server rendering, not rich HTML; integration checks pending. |
@@ -31,17 +31,17 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 04.05 | Manual Notion publisher | Not started | Optional local trusted publishing workflow. |
 | 04.06 | Edits/access changes | Partial | Stable IDs, drafts and private/public controls; revision and purge workflows pending. |
 | 04.07 | Assets and embeds | Partial | Plain text prevents unsafe rich embed rendering; private media intentionally unavailable. |
-| 05.01 | Private workspace | Drafted | Owner-only views; integration checks pending. |
-| 05.02 | Submission form | Partial | Bounded structured form builder drafted; expanded rule tests running. |
-| 05.03 | My submissions | Drafted | Draft/submitted/reviewed views; rules tested. |
+| 05.01 | Private workspace | Drafted | Owner-only view and cross-user isolation validated in synthetic browser workflow. |
+| 05.02 | Submission form | Partial | Bounded structured form builder and typed-answer security tests passed; live editor and structured UI checks pending. |
+| 05.03 | My submissions | Drafted | Draft/submitted/reviewed views; synthetic submit/review workflow passed. |
 | 05.04 | Assignments | Drafted | Admin create/complete, owner read; rules tested. |
 | 05.05 | Private feedback | Drafted | Admin feedback linked to same-owner submission; rules tested. Replies pending. |
 | 05.06 | Submission inbox | Drafted | Per-member work and review; advanced filtering pending. |
 | 05.07 | Attachment interface | Deferred | No file uploads approved; no binary storage implemented. |
 | 06.01 | Admin dashboard | Drafted | Member, form, content and private-work tools; pilot styling/access testing pending. |
 | 06.02 | Member administration | Drafted | Approval, tier, suspension, revocation and expiry; emulator rules pass. |
-| 06.03 | Security/abuse tests | Validated (rules) | 11 initial expanded test cases passed; further integration checks pending. |
-| 06.04 | Workflow/accessibility tests | Partial | TypeScript passes; synthetic browser suite in progress; accessibility and live device checks pending. |
+| 06.03 | Security/abuse tests | Validated (rules) | 15 rules cases and browser access-denial workflow passed; full live audit pending. |
+| 06.04 | Workflow/accessibility tests | Partial | TypeScript and synthetic browser workflow pass; email, accessibility and live device checks pending. |
 | 06.05 | Domain cutover | Blocked | Current host and auth domain review required; DNS change not authorized. |
 | 06.06 | Installation/handover | Drafted | Build/readme/install/cutover documentation started; pilot verification pending. |
 | 06.07 | Pilot/production approval | Blocked | No live deployment until permissions and acceptance checks verified. |
@@ -52,3 +52,7 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 07.05 | Automated workflows | Deferred | After manual workflow and pilot validation. |
 
 Publishing progress: CMS-safe catalog projection and guarded managed-collection sync helper drafted, with pure unit tests; actual Framer CMS plugin installation and Notion connector remain pending.
+
+### Validated development checkpoint
+
+[Successful validation run 50535822406](https://github.com/srnewt/pro-stevenewton-auth/actions/runs/50535822406) — tested commit `8ea8133d07e9c9577fd77716bc165ac09ef5d9ff`: 15 Firestore security tests, four catalog sync tests, one Chromium end-to-end scenario, TypeScript and Framer component build all passed. Framer bundle is in the run artifacts. The isolated browser scenario verified synthetic sign-in, premium retrieval, private submission, wrong-tier and cross-user denial, and administrator review, not a real pilot installation or all possible workflows. The current V1 form constraint is five questions, four choices per dropdown. No real users or client content were used.
