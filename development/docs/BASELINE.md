@@ -20,3 +20,5 @@ Pilot site: `bsh.stevenewton.me`. Stable application site ID: `bsh-personal`. Th
 - Development branch: created.
 - Core Firestore schema and deny-by-default rules: draft.
 - Isolated emulator test suite: drafted; execution must be verified before pilot use.
+- GitHub Actions first emulator run succeeded: 8 test cases passed, 0 failed. Existing production systems were not used in that run.
+- React membership client and Framer adapter: implemented as initial source drafts; TypeScript validation and live Framer compatibility still pending.

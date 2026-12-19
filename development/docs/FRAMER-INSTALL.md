@@ -1,0 +1,12 @@
+# Framer code component installation (development only)
+
+The `src` modules provide React 18-compatible UI and the Firebase modular SDK. `framer/Membership.tsx` is the Framer property-controls adapter: one component can render account flows or a protected body by content ID.
+
+1. Duplicate the intended Framer project or use a disposable test project with no public production domain.
+2. Configure a Firebase development/test web app (its public web configuration only) and a provisioned test site ID. The Firebase Auth credentials are handled by Firebase, not by the Framer component itself. Never add service-account JSON or tokens to a code component.
+3. Import/bundle the companion code modules into a code component; check the Firebase package in Framer's preview/runtime. Framer npm package support is experimental, so this is a required compatibility gate. If the direct import does not compile, prepare a single versioned ESM bundle instead of making a production change.
+4. Use view `Account` for sign-in, sign-up, email verification, recovery, membership request, status, and logout. Use view `Secure content` with a Firestore content ID for eligible members. The default layout is a neutral starting point, not the pilot site's final styling.
+5. On sign-in, verified users get a server-observed membership status; unknown users can request pending membership. The UI never trusts localStorage for membership tiers. The database rules are the authority, and protected bodies are fetched from the server.
+6. Before deploying, test signup, recovery email, existing-user sign-in, admin-approved tier changes, denied access, logout, mobile layout, and direct Firestore reads. Production domain/Firebase configuration require a separate cutover procedure.
+
+The adapter does not yet include the private workspace, member administration, CMS publishing or Notion integration. The free/public catalog remains a Framer/CMS responsibility; the secure content component is deliberately for member-only rendering.
