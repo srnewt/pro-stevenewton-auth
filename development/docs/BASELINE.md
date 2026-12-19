@@ -1,0 +1,22 @@
+# Custom Membership — development baseline
+
+Pilot site: `bsh.stevenewton.me`. Stable application site ID: `bsh-personal`. The existing production deployment is untouched.
+
+## Legacy snapshot
+- `srnewt/pro-stevenewton-auth`, main, commit `f426640c7f891b1160de3dfebb4e34bbb30f6f80` (`final`, 2025-08-31). This pinned commit is the rollback/reference point. Actual deployed Vercel commit remains to be verified.
+- The repository's `index.html` implements Firebase email/password sign-in, signup and password reset. `admin.html` stores member approvals and tiers in browser localStorage: this is not a server authorization mechanism. The legacy code contains no Firestore rules or emulator tests.
+- The existing Firebase Auth project is to be preserved. All membership status imports must be reconciled against an owner-approved list, not trusted from localStorage.
+- Branch `custom-membership-v1` contains the new implementation without merging into main. No actual production writes, DNS changes or billable upgrades are permitted.
+
+## Boundaries
+- First release: Firestore + Firebase Auth + reusable Framer code components. No private uploads, Stripe, paid infrastructure, or privileged secrets in browser code.
+- Development uses the isolated local `demo-membership` project against the emulator. Do not deploy the draft security rules to any real project.
+- Initial admin is provisioned through a trusted operator workflow, never through a self-selected client role.
+- Confirm existing Firebase database status, region if unprovisioned, administrator identity, and Framer editor access before pilot deployment.
+- Unrelated or sensitive future sites must be configured in separate Firebase projects.
+
+## Status
+- Legacy source inventory: completed for repository; deployed-state inventory pending.
+- Development branch: created.
+- Core Firestore schema and deny-by-default rules: draft.
+- Isolated emulator test suite: drafted; execution must be verified before pilot use.

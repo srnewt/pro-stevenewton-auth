@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function own(uid) { return verified() && request.auth.uid == uid; }
+    function siteEnabled(s) { return exists(/databases/$(database)/documents/sites/$(s)) && get(/databases/$(database)/documents/sites/$(s)).data.enabled == true; }
+    function member(s) { return get(/databases/$(database)/documents/sites/$(s)/members/$(request.auth.uid)).data; }
+    function active(s) { return verified() && siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/members/$(request.auth.uid)) && member(s).status == 'active' && (member(s).expiresAt == null || member(s).expiresAt > request.time); }
+    function admin(s) { return active(s) && member(s).role == 'admin'; }
+    function ownerActive(s,u) { return own(u) && active(s); }
+    function tier(t) { return t is int && t >= 0 && t <= 3; }
+    function str(t,n) { return t is string && t.size() <= n; }
+    function dateOrNull(t) { return t == null || t is timestamp; }
+    function created(d) { return d.createdAt == request.time && d.updatedAt == request.time; }
+    function updated(d) { return d.createdAt == resource.data.createdAt && d.updatedAt == request.time; }
+    function memberShape(d) { return d.keys().hasAll(['role','status','tier','expiresAt','createdAt','updatedAt']) && d.keys().hasOnly(['role','status','tier','expiresAt','createdAt','updatedAt']) && d.role in ['member','admin'] && d.status in ['pending','active','suspended','revoked'] && tier(d.tier) && dateOrNull(d.expiresAt); }
+    function catalogShape(d) { return d.keys().hasAll(['title','teaser','slug','coverUrl','published','publicAccess','requiredTier','createdAt','updatedAt']) && d.keys().hasOnly(['title','teaser','slug','coverUrl','published','publicAccess','requiredTier','createdAt','updatedAt']) && str(d.title,200) && str(d.teaser,1500) && str(d.slug,160) && str(d.coverUrl,1000) && d.published is bool && d.publicAccess is bool && tier(d.requiredTier); }
+    function catalog(s,c) { return get(/databases/$(database)/documents/sites/$(s)/catalog/$(c)).data; }
+    function bodyReadable(s,c) { return siteEnabled(s) && exists(/databases/$(database)/documents/sites/$(s)/catalog/$(c)) && catalog(s,c).published == true && (catalog(s,c).publicAccess == true || (active(s) && member(s).tier >= catalog(s,c).requiredTier)); }
+    function profileShape(d) { return d.keys().hasAll(['displayName','createdAt','updatedAt']) && d.keys().hasOnly(['displayName','createdAt','updatedAt']) && str(d.displayName,120); }
+    function bodyShape(d) { return d.keys().hasAll(['text','createdAt','updatedAt']) && d.keys().hasOnly(['text','createdAt','updatedAt']) && str(d.text,100000); }
+    function formShape(d) { return d.keys().hasAll(['title','instructions','published','createdAt','updatedAt']) && d.keys().hasOnly(['title','instructions','published','createdAt','updatedAt']) && str(d.title,200) && str(d.instructions,5000) && d.published is bool; }
+    function submissionShape(d) { return d.keys().hasAll(['formId','responseText','status','createdAt','updatedAt']) && d.keys().hasOnly(['formId','responseText','status','createdAt','updatedAt']) && d.formId is string && d.formId.matches('^[A-Za-z0-9_-]{1,128}$') && str(d.responseText,20000) && d.status in ['draft','submitted','reviewed']; }
+    function formPublished(s,f) { return exists(/databases/$(database)/documents/sites/$(s)/forms/$(f)) && get(/databases/$(database)/documents/sites/$(s)/forms/$(f)).data.published == true; }
+    function assignmentShape(d) { return d.keys().hasAll(['title','prompt','dueAt','status','createdAt','updatedAt']) && d.keys().hasOnly(['title','prompt','dueAt','status','createdAt','updatedAt']) && str(d.title,200) && str(d.prompt,10000) && dateOrNull(d.dueAt) && d.status in ['open','completed','cancelled']; }
+    function feedbackShape(d) { return d.keys().hasAll(['submissionId','message','createdAt','updatedAt']) && d.keys().hasOnly(['submissionId','message','createdAt','updatedAt']) && d.submissionId is string && d.submissionId.matches('^[A-Za-z0-9_-]{1,128}$') && str(d.message,20000); }
+    match /sites/{s} {
+      allow get: if resource.data.enabled == true;
+      allow list, write: if false;
+      match /members/{u} {
+        allow get: if own(u) || admin(s);
+        allow list: if admin(s);
+        allow create: if siteEnabled(s) && memberShape(request.resource.data) && created(request.resource.data) && request.resource.data.role == 'member' && ((own(u) && request.resource.data.status == 'pending' && request.resource.data.tier == 0 && request.resource.data.expiresAt == null) || admin(s));
+        allow update: if admin(s) && resource.data.role == 'member' && request.resource.data.role == 'member' && memberShape(request.resource.data) && updated(request.resource.data);
+        allow delete: if false;
+        match /submissions/{id} {
+          allow read: if ownerActive(s,u) || admin(s);
+          allow create: if ownerActive(s,u) && submissionShape(request.resource.data) && created(request.resource.data) && request.resource.data.status in ['draft','submitted'] && formPublished(s,request.resource.data.formId);
+          allow update: if submissionShape(request.resource.data) && updated(request.resource.data) && request.resource.data.formId == resource.data.formId && ((ownerActive(s,u) && resource.data.status == 'draft' && request.resource.data.status in ['draft','submitted'] && formPublished(s,resource.data.formId)) || (admin(s) && resource.data.status == 'submitted' && request.resource.data.status == 'reviewed' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])));
+          allow delete: if false;
+        }
+        match /assignments/{id} {
+          allow read: if ownerActive(s,u) || admin(s);
+          allow create: if admin(s) && assignmentShape(request.resource.data) && created(request.resource.data);
+          allow update: if admin(s) && assignmentShape(request.resource.data) && updated(request.resource.data);
+        }
+        match /feedback/{id} {
+          allow read: if ownerActive(s,u) || admin(s);
+          allow create: if admin(s) && feedbackShape(request.resource.data) && created(request.resource.data) && exists(/databases/$(database)/documents/sites/$(s)/members/$(u)/submissions/$(request.resource.data.submissionId));
+          allow update: if admin(s) && feedbackShape(request.resource.data) && updated(request.resource.data) && request.resource.data.submissionId == resource.data.submissionId;
+        }
+      }
+      match /profiles/{u} {
+        allow read: if ownerActive(s,u) || admin(s);
+        allow create: if ownerActive(s,u) && profileShape(request.resource.data) && created(request.resource.data);
+        allow update: if ownerActive(s,u) && profileShape(request.resource.data) && updated(request.resource.data);
+      }
+      match /catalog/{c} {
+        allow read: if admin(s) || (siteEnabled(s) && resource.data.published == true);
+        allow create: if admin(s) && catalogShape(request.resource.data) && created(request.resource.data);
+        allow update: if admin(s) && catalogShape(request.resource.data) && updated(request.resource.data);
+      }
+      match /bodies/{c} {
+        allow get: if admin(s) || bodyReadable(s,c);
+        allow list: if false;
+        allow create: if admin(s) && bodyShape(request.resource.data) && created(request.resource.data);
+        allow update: if admin(s) && bodyShape(request.resource.data) && updated(request.resource.data);
+      }
+      match /forms/{f} {
+        allow read: if admin(s) || (active(s) && resource.data.published == true);
+        allow create: if admin(s) && formShape(request.resource.data) && created(request.resource.data);
+        allow update: if admin(s) && formShape(request.resource.data) && updated(request.resource.data);
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
