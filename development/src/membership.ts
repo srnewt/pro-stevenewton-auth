@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseOptions } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, reload, type User } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer, setDoc, serverTimestamp, onSnapshot, type Timestamp, type Unsubscribe } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, reload, type User } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator, doc, getDocFromServer, setDoc, serverTimestamp, onSnapshot, type Timestamp, type Unsubscribe } from 'firebase/firestore';
 import { workspaceApi } from "./workspace";
 import { assertId } from "./ids";
 
@@ -8,7 +8,7 @@ import { assertId } from "./ids";
 
 export type Member = { role: 'member'|'admin'; status: 'pending'|'active'|'suspended'|'revoked'; tier: number; expiresAt: Timestamp|null };
 export type PortalState = { kind: 'loading'|'guest'|'unverified'|'unregistered'|'pending'|'denied'|'active'|'error'; user?:User; member?:Member; error?:string };
-export type Config = { firebase:FirebaseOptions; siteId:string };
+export type Config = { firebase:FirebaseOptions; siteId:string; emulator?:boolean };
 export function message(error:unknown):string {
   const code = typeof error==='object' && error && 'code' in error ? String(error.code):'';
   if(code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Unable to sign in with those credentials.';
@@ -18,13 +18,19 @@ export function message(error:unknown):string {
   if(code.includes('permission-denied')) return 'You do not have permission to access this content.';
   return 'The request could not be completed. Check your connection and try again.';
 }
-export function createPortal({firebase,siteId}:Config) {
+const emulatorApps=new Set<string>();
+
+export function createPortal({firebase,siteId,emulator=false}:Config) {
   assertId(siteId);
   if(!firebase.apiKey || !firebase.projectId || !firebase.authDomain || !firebase.appId) throw new Error('Firebase web configuration is incomplete.');
   // Only public Firebase web configuration is accepted, never service-account credentials.
   const name = `membership-${firebase.projectId}-${firebase.appId}`;
   const app=getApps().find(a=>a.name===name) ?? initializeApp(firebase,name);
   const auth=getAuth(app), db=getFirestore(app);
+  if (emulator && firebase.projectId!=="demo-membership") throw new Error("Emulator mode requires a demo project.");
+  if (emulator && !emulatorApps.has(name)) { connectAuthEmulator(auth,"http://127.0.0.1:9199",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8180);emulatorApps.add(name); }
+  if (!emulator && emulatorApps.has(name)) throw new Error("Demo app cannot connect to a live service.");
+
   const membership=(uid:string)=>doc(db,'sites',siteId,'members',uid);
   const showMember=(user:User,member?:Member):PortalState=>{
     if(!member) return {kind:'unregistered',user};

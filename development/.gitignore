@@ -7,3 +7,7 @@ firebase-debug.log
 .firebase/
 service-account*.json
 *-credentials.json
+
+dist/
+playwright-report/
+test-results/

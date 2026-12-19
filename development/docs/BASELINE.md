@@ -24,3 +24,4 @@ Pilot site: `bsh.stevenewton.me`. Stable application site ID: `bsh-personal`. Th
 - React membership client and Framer adapter: implemented as initial source drafts; TypeScript validation and live Framer compatibility still pending.
 - Second GitHub Actions run: emulator security suite passed again, and React membership SDK/UI TypeScript check passed.
 - Added private workspace, text submission, member review, assignment, feedback and direct content/form administration drafts; expanded test coverage. These changes require another CI run and live pilot testing.
+- Third CI run: 11 Firestore rules test cases and SDK/UI TypeScript validation passed. Next: single-file Framer bundle and synthetic end-to-end browser test harness.

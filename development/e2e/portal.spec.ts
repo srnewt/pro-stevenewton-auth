@@ -1,0 +1,27 @@
+import {test,expect,type Page} from '@playwright/test';
+import {initializeApp,deleteApp} from 'firebase-admin/app';
+import {getAuth} from 'firebase-admin/auth';
+import {getFirestore,Timestamp} from 'firebase-admin/firestore';
+const projectId='demo-membership';
+const root='sites/bsh-personal';
+const password='SyntheticTestPassword1!';
+const alice='alice@example.test',bob='bob@example.test',admin='admin@example.test';
+const fake=new Set(['127.0.0.1:8180','localhost:8180']);
+let app:ReturnType<typeof initializeApp>;
+test.beforeAll(async()=>{
+  if(!fake.has(process.env.FIRESTORE_EMULATOR_HOST??'')||!['127.0.0.1:9199','localhost:9199'].includes(process.env.FIREBASE_AUTH_EMULATOR_HOST??''))throw new Error('Refusing integration test outside local emulators');
+  app=initializeApp({projectId}); const db=getFirestore(app),auth=getAuth(app),stamp={createdAt:Timestamp.now(),updatedAt:Timestamp.now()};
+  for(const [uid,email,role,tier] of [['alice',alice,'member',1],['bob',bob,'member',0],['admin',admin,'admin',3]] as const){await auth.createUser({uid,email,password,emailVerified:true});await db.doc(`${root}/members/${uid}`).set({role,tier,status:'active',expiresAt:null,...stamp});await db.doc(`${root}/profiles/${uid}`).set({email,displayName:uid,...stamp});}
+  await db.doc(root).set({enabled:true});await db.doc(`${root}/catalog/premium`).set({title:'Premium',slug:'premium',teaser:'Safe metadata',coverUrl:'',published:true,publicAccess:false,requiredTier:1,...stamp});await db.doc(`${root}/bodies/premium`).set({text:'Synthetic private article',...stamp});await db.doc(`${root}/forms/intake`).set({title:'Intake',instructions:'Tell us about your goals',published:true,...stamp});
+});
+test.afterAll(async()=>{if(app)await deleteApp(app)});
+async function login(page:Page,email:string){await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('heading',{name:'Your membership'})).toBeVisible();}
+async function logout(page:Page){await page.getByRole('button',{name:'Account',exact:true}).click();await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();}
+test('account, protected content, private form and admin review across users',async({page})=>{
+  await page.goto('/');await login(page,alice);await page.getByRole('button',{name:'Protected content',exact:true}).click();await expect(page.getByText('Synthetic private article')).toBeVisible();
+  await page.getByRole('button',{name:'Workspace',exact:true}).click();await page.getByLabel('Form',{exact:true}).selectOption('intake');await page.getByRole('textbox',{name:'Your response'}).fill('Alice synthetic private submission');await page.getByRole('button',{name:'Submit',exact:true}).click();await expect(page.getByText('Alice synthetic private submission',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Administration',exact:true}).click();await expect(page.getByText('Administrator access required.')).toBeVisible();await logout(page);await login(page,bob);
+  await page.getByRole('button',{name:'Protected content',exact:true}).click();await expect(page.getByText('You do not have permission to access this content.')).toBeVisible();await expect(page.getByText('Synthetic private article')).toHaveCount(0);
+  await page.getByRole('button',{name:'Workspace',exact:true}).click();await expect(page.getByText('No submissions yet.')).toBeVisible();await expect(page.getByText('Alice synthetic private submission',{exact:true})).toHaveCount(0);await logout(page);await login(page,admin);
+  await page.getByRole('button',{name:'Administration',exact:true}).click();await page.getByLabel('Member',{exact:true}).selectOption('alice');await expect(page.getByText('Alice synthetic private submission',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Mark reviewed',exact:true}).click();await expect(page.getByText('intake · reviewed',{exact:true})).toBeVisible();
+});

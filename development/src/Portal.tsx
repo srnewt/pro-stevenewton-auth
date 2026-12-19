@@ -6,9 +6,9 @@ import { Admin } from './Admin';
 
 export type PortalProps = Config & { view?:'account'|'content'|'workspace'|'admin'; contentId?:string; accent?:string; style?:React.CSSProperties; };
 const field:React.CSSProperties={width:'100%',boxSizing:'border-box',padding:'11px 12px',border:'1px solid #d3d7df',borderRadius:8,font:'inherit',background:'#fff',color:'#16202a'};
-export function Portal({firebase,siteId,view='account',contentId='',accent='#1464bf',style}:PortalProps){
+export function Portal({firebase,siteId,emulator=false,view='account',contentId='',accent='#1464bf',style}:PortalProps){
   const configKey=JSON.stringify(firebase);
-  const result=useMemo(()=>{try{return {client:createPortal({firebase,siteId}),error:''}}catch(e){return {client:null,error:e instanceof Error?e.message:'Invalid configuration.'}}},[configKey,siteId]);
+  const result=useMemo(()=>{try{return {client:createPortal({firebase,siteId,emulator}),error:''}}catch(e){return {client:null,error:e instanceof Error?e.message:'Invalid configuration.'}}},[configKey,siteId,emulator]);
   const client=result.client;
   const [state,setState]=useState<PortalState>({kind:'loading'}),[mode,setMode]=useState<'login'|'register'|'reset'>('login');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[content,setContent]=useState<string|null>(null),[contentError,setContentError]=useState(''),[epoch,setEpoch]=useState(0);

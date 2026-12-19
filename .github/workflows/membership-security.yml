@@ -27,3 +27,11 @@ jobs:
 
       - run: npm test
       - run: npm run typecheck
+      - run: npm run build:framer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: framer-membership-component
+          path: development/dist/Membership.js
+          if-no-files-found: error
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

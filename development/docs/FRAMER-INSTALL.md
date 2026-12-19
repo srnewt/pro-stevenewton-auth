@@ -11,3 +11,7 @@ The `src` modules provide React 18-compatible UI and the Firebase modular SDK. `
 
 The adapter also includes private workspace and admin views for text submission forms, member approval, assignments, feedback and article publishing. Multi-field forms, CMS/plugin publishing, Notion and full live workflow tests remain future work. The public catalog remains a Framer/CMS responsibility.
 
+
+## Single-file build
+
+Run `npm run build:framer` from `development/` to produce `dist/Membership.js`, a single ESM code-component candidate. Firebase's pinned browser modules are imported from the official Google SDK CDN; React and Framer stay as host-provided imports. The CI job retains this candidate as an artifact. This reduces dependence on Framer's experimental npm resolution, but Framer preview/publishing compatibility must still be verified before installing on the pilot.
