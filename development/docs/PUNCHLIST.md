@@ -50,3 +50,5 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 07.03 | Stripe billing | Deferred | Excluded from release. |
 | 07.04 | Backend hosting | Deferred | No added paid infrastructure. |
 | 07.05 | Automated workflows | Deferred | After manual workflow and pilot validation. |
+
+Publishing progress: CMS-safe catalog projection and guarded managed-collection sync helper drafted, with pure unit tests; actual Framer CMS plugin installation and Notion connector remain pending.

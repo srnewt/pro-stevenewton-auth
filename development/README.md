@@ -21,7 +21,7 @@ See `docs/SCHEMA.md` for the initial document model and `docs/BASELINE.md` for s
 
 Run `npm run typecheck` to check the SDK and React UI. The Framer runtime/adapter itself is intentionally not part of that standalone TypeScript check.
 
-The workspace and administration views cover the initial text submission workflow, private review, assignments, member approval and direct article publishing. They are not yet a complete CMS integration or dynamic multi-field form builder.
+The workspace and administration views cover the initial private submission workflow, private review, assignments, member approval and direct article publishing. Live CMS integration and editor validation remain pending.
 
 `npm run build:framer` bundles the Framer adapter and companion sources into `dist/Membership.js` using official version-pinned Firebase browser modules. CI publishes the bundle as a build artifact, not as a live site.
 

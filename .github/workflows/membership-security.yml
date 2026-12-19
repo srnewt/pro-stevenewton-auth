@@ -27,6 +27,8 @@ jobs:
 
       - run: npm test
       - run: npm run typecheck
+      - run: node --test tests/catalog-sync.test.mjs
+
       - run: npm run build:framer
       - uses: actions/upload-artifact@v4
         with:

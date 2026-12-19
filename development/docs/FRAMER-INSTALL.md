@@ -9,7 +9,7 @@ The `src` modules provide React 18-compatible UI and the Firebase modular SDK. `
 5. On sign-in, verified users get a server-observed membership status; unknown users can request pending membership. The UI never trusts localStorage for membership tiers. The database rules are the authority, and protected bodies are fetched from the server.
 6. Before deploying, test signup, recovery email, existing-user sign-in, admin-approved tier changes, denied access, logout, mobile layout, and direct Firestore reads. Production domain/Firebase configuration require a separate cutover procedure.
 
-The adapter also includes private workspace and admin views for text submission forms, member approval, assignments, feedback and article publishing. Configurable form fields are implemented in the development code; expanded rule testing and full live workflow testing are still required. CMS/plugin publishing and Notion remain future work. The public catalog remains a Framer/CMS responsibility.
+The adapter also includes private workspace and admin views for configurable submission forms, member approval, assignments, feedback and article publishing. Configurable form fields are implemented in the development code; expanded rule testing and full live workflow testing are still required. CMS/plugin publishing and Notion remain future work. The public catalog remains a Framer/CMS responsibility.
 
 
 ## Single-file build

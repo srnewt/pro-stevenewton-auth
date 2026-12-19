@@ -151,3 +151,8 @@ test('owner-only collection queries match the workspace data layer',async()=>{
   await assertSucceeds(getDocs(collection(ctx('admin'),`${base}/members`)));
   await assertSucceeds(getDocs(collection(ctx('admin'),`${base}/profiles`)));
 });
+test('maximum structured form stays within Firestore rule evaluation limits',async()=>{
+  const fields=Array.from({length:6},(_,i)=>({label:`Question ${i+1}`,type:'dropdown',required:true,options:Array.from({length:8},(_,j)=>`Option ${j+1}`)}));
+  await assertSucceeds(setDoc(ref(ctx('admin'),`${base}/forms/max`),{title:'Maximum',instructions:'Bounded choices',published:true,fields,...times()}));
+  await assertSucceeds(setDoc(submission(ctx('alice'),'alice','max'),{formId:'max',responseText:'',formFields:fields,answers:Array(6).fill('Option 1'),status:'submitted',...times()}));
+});
