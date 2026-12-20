@@ -6,14 +6,14 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 |---|---|---|---|
 | 01.01 | Inventory original project | Partial | Pinned source recovered; Framer pilot/domain and existing Firebase Auth verified read-only (five accounts, email/password). Vercel deployed commit still unverified. |
 | 01.02 | Development branch and backup | Validated | Separate branch and pinned rollback commit; no main merge. |
-| 01.03 | Project boundaries | Drafted | Stable site ID documented; separate Framer copy and separate Firebase staging project created; staging backend and integration pending. |
+| 01.03 | Project boundaries | Drafted | Stable site ID documented; separate Framer copy and separate Firebase staging project created; staging database provisioned and reviewed rules published; Auth and integration remain. |
 | 01.04 | Test harness | Validated (CI) | GitHub Actions emulator checks; local tools not required for CI. Chromium workflow passed. |
-| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures and bounded structured forms; live setup pending. |
-| 02.02 | Enable Firestore safely | Partial | Existing production project has no Firestore database. Separate staging Firebase project created; app registration initiated, Firestore not yet provisioned. |
+| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures and bounded structured forms; staging database provisioned and locked-down rules deployed; synthetic data setup pending. |
+| 02.02 | Enable Firestore safely | Partial | Existing production project has no Firestore database. Staging Firebase web app verified; Standard Firestore nam5 created in locked mode on Spark, reviewed rules published successfully. Production remains untouched. |
 | 02.03 | Migrate authentication | Drafted | Auth SDK and flows built; existing five accounts and email/password provider confirmed. Actual real-account sign-in and email verification pending. |
 | 02.04 | Bootstrap admin | Drafted | Trusted dry-run-by-default script; owner designated an existing account confirmed in Firebase. Email verification and explicit production approval still required. |
 | 02.05 | Memberships | Validated (rules) | Tier/status/expiry and admin-only changes tested. |
-| 02.06 | Deny-by-default rules | Validated (rules) | Expanded emulator suite passed; production rule merge/audit pending. |
+| 02.06 | Deny-by-default rules | Validated (rules) | Expanded emulator suite passed; exact tested rules verified by clipboard comparison and published to staging; production rule audit pending. |
 | 02.07 | Public index vs private body | Validated (rules) | Direct read, field allowlist and published catalog tests passed. |
 | 02.08 | Account privacy | Validated (rules) | Verified email, own profile and cross-user/cross-site isolation tested. |
 | 02.09 | Security lifecycle | Partial | Revocation tests and cutover notes; full export/erasure/retention procedures remaining. |
@@ -23,7 +23,7 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 03.04 | Access gate | Drafted | Verified state + server rules tests; integration checks pending. |
 | 03.05 | Secure content | Drafted | Plain-text server rendering, not rich HTML; integration checks pending. |
 | 03.06 | Membership status/navigation | Drafted | Status and tier view; Framer nav integration pending. |
-| 03.07 | Component portability | Drafted | Framer controls and ESM bundle build; isolated personal-site copy created and code-file creation initiated, unverified after connection loss. |
+| 03.07 | Component portability | Drafted | Framer controls and ESM bundle build; isolated personal-site copy and BSHMembership.tsx file verified; exact CI bundle downloaded and retained at development/dist/Membership.js; import/preview pending. |
 | 04.01 | CMS-free publishing | Drafted | Private body and catalog atomic write, administrator text editor. |
 | 04.02 | Framer CMS catalog | Drafted | Safe projected metadata schema; actual collection and detail template need pilot editor. |
 | 04.03 | Framer publishing plugin | Drafted | Authenticated CMS adapter and safe preview/apply helper; actual starter plugin installation pending. |
@@ -55,8 +55,12 @@ Publishing progress: CMS-safe catalog projection and guarded managed-collection 
 
 ### Validated development checkpoint
 
-[Successful validation run 50535822406](https://github.com/srnewt/pro-stevenewton-auth/actions/runs/50535822406) — tested commit `8ea8133d07e9c9577fd77716bc165ac09ef5d9ff`: 15 Firestore security tests, four catalog sync tests, one Chromium end-to-end scenario, TypeScript and Framer component build all passed. Framer bundle is in the run artifacts. The isolated browser scenario verified synthetic sign-in, premium retrieval, private submission, wrong-tier and cross-user denial, and administrator review, not a real pilot installation or all possible workflows. The current V1 form constraint is five questions, four choices per dropdown. No real users or client content were used.
+[Successful validation run 50535822406](https://github.com/srnewt/pro-stevenewton-auth/actions/runs/50535822406) — tested commit `8ea8133d07e9c9577fd77716bc165ac09ef5d9ff`: 15 Firestore security tests, four catalog sync tests, one Chromium end-to-end scenario, TypeScript and Framer component build all passed. Framer bundle is in the run artifacts and retained on the development branch at `development/dist/Membership.js` (artifact ZIP SHA-256 `fc060b32f08779f5e05b41db99ca7f8bb87c483f47e3760479dcb4554cafa0df`, verified against GitHub). The isolated browser scenario verified synthetic sign-in, premium retrieval, private submission, wrong-tier and cross-user denial, and administrator review, not a real pilot installation or all possible workflows. The current V1 form constraint is five questions, four choices per dropdown. No real users or client content were used.
 
 ### Integration checkpoint — December 19
 
 Read-only production baseline audit confirmed five existing Firebase Auth accounts and email/password provider, no Cloud Firestore database, and an old custom domain authorization. An isolated Framer duplicate and separate Firebase staging project were created; no custom production domain was attached to the duplicate. Staging app registration and Framer code-file creation were initiated but were not verified before the local connection became unavailable. Do not create duplicates on resume: inspect existing staging resources first. No production users, settings, rules, billing, DNS, or published Framer pages were modified. Next: verify staging app/code file, configure free Firestore in locked mode, enable staging Auth, install tested bundle, deploy reviewed rules only to staging, seed synthetic members, then execute live staging integration tests.
+
+### Staging provisioning checkpoint — December 19 (20:10 CST)
+
+Confirmed Firebase staging project `bsh-membership-staging` on Spark ($0), registered web app, created empty Standard Firestore database in locked mode (nam5), pasted the exact tested 10,997-character rules file and confirmed equality by selecting/copying back; Firebase console reported successful publication. Framer duplicate `F8RjW9Ft41QWjTFM2OhL` has `BSHMembership.tsx` code file; the tested bundle is downloaded and retained at commit `f27d4a9abb7c536586cb1278101b212f7c1d0ac6`, with ZIP digest confirmed. No component import was verified because the browser connection dropped. Next: enable staging email/password authentication, install bundle in duplicate code file, create isolated test page and synthetic data, test Framer preview and staging workflows. No production changes or extra infrastructure charges.
