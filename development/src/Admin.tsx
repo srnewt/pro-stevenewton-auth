@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import { Timestamp } from 'firebase/firestore';
+import { Timestamp } from 'firebase/firestore/lite';
 import type { WorkspaceApi,Catalog,Form } from './workspaceApi';
 import { message,type Member } from './membership';
 import { Action,inputStyle,panelStyle } from './Workspace';
