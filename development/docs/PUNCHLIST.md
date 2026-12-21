@@ -1,29 +1,29 @@
 # Custom Membership punch list — execution tracker
 
-Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-membership-v1`. Production is untouched. **Validated** means the named development acceptance check has passed, not production deployed; **Drafted** means code or design exists but its full acceptance check is pending.
+Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-membership-v1`. The root website stevenewton.me, live BSH publish, production Firebase and existing accounts are untouched. The original BSH Framer project now has unpublished draft pages. **Validated** means the named development acceptance check has passed, not production deployed; **Drafted** means code or design exists but its full acceptance check is pending.
 
 | ID | Task | Status | Current evidence / next gate |
 |---|---|---|---|
 | 01.01 | Inventory original project | Partial | Pinned source recovered; Framer pilot/domain and existing Firebase Auth verified read-only (five accounts, email/password). Vercel deployed commit still unverified. |
 | 01.02 | Development branch and backup | Validated | Separate branch and pinned rollback commit; no main merge. |
-| 01.03 | Project boundaries | Drafted | Stable site ID documented; separate Framer copy and separate Firebase staging project created; staging database provisioned and reviewed rules published; Auth and integration remain. |
+| 01.03 | Project boundaries | Drafted | Owner clarified the original BSH Framer project is the pilot; root website must remain untouched. Four original-project pages are drafts and use isolated staging only. |
 | 01.04 | Test harness | Validated (CI) | GitHub Actions emulator checks; local tools not required for CI. Chromium workflow passed. |
-| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures and bounded structured forms; staging database provisioned and locked-down rules deployed; synthetic data setup pending. |
+| 02.01 | Firestore schema | Drafted | Site, membership, profile, content, form and private work structures and bounded structured forms; staging database provisioned and locked-down rules deployed; staging site root and one synthetic unverified Auth identity seeded; verified roles/content pending. |
 | 02.02 | Enable Firestore safely | Partial | Existing production project has no Firestore database. Staging Firebase web app verified; Standard Firestore nam5 created in locked mode on Spark, reviewed rules published successfully. Production remains untouched. |
-| 02.03 | Migrate authentication | Drafted | Auth SDK and flows built; existing five accounts and email/password provider confirmed. Actual real-account sign-in and email verification pending. |
+| 02.03 | Migrate authentication | Drafted | Auth SDK and flows built; existing five accounts and email/password provider confirmed. Real staging email/password sign-in and unverified-user gate passed in original Framer preview; existing production accounts were not used. |
 | 02.04 | Bootstrap admin | Drafted | Trusted dry-run-by-default script; owner designated an existing account confirmed in Firebase. Email verification and explicit production approval still required. |
 | 02.05 | Memberships | Validated (rules) | Tier/status/expiry and admin-only changes tested. |
 | 02.06 | Deny-by-default rules | Validated (rules) | Expanded emulator suite passed; exact tested rules verified by clipboard comparison and published to staging; production rule audit pending. |
 | 02.07 | Public index vs private body | Validated (rules) | Direct read, field allowlist and published catalog tests passed. |
 | 02.08 | Account privacy | Validated (rules) | Verified email, own profile and cross-user/cross-site isolation tested. |
 | 02.09 | Security lifecycle | Partial | Revocation tests and cutover notes; full export/erasure/retention procedures remaining. |
-| 03.01 | Shared SDK | Drafted | Typed React/Firebase client, server reads; Framer compatibility gate. |
-| 03.02 | Login/registration | Drafted | Synthetic sign-in passed; signup email and existing real accounts not live tested. |
-| 03.03 | Recovery/account | Drafted | Reset, logout, profile editing and status; email flow pending. |
-| 03.04 | Access gate | Drafted | Verified state + server rules tests; integration checks pending. |
+| 03.01 | Shared SDK | Validated (Framer preview) | Typed React/Firebase client and server reads; native Framer adapter now renders successfully on actual BSH draft pages. |
+| 03.02 | Login/registration | Drafted | Real staging sign-in, wrong-password denial, email-verification gate and account creation view confirmed; delivery of signup email and real production accounts not tested. |
+| 03.03 | Recovery/account | Drafted | Real Framer preview logout and password reset UI passed; actual recovery email delivery and verified profile/account workflows pending. |
+| 03.04 | Access gate | Drafted | Anonymous access to account, workspace, admin and secure-content pages prompts sign-in; unverified account denied; authorized/denied verified-role tests pending. |
 | 03.05 | Secure content | Drafted | Plain-text server rendering, not rich HTML; integration checks pending. |
 | 03.06 | Membership status/navigation | Drafted | Status and tier view; Framer nav integration pending. |
-| 03.07 | Component portability | Drafted | Framer controls and ESM bundle build; isolated personal-site copy and BSHMembership.tsx file verified; exact CI bundle downloaded and retained at development/dist/Membership.js; import/preview pending. |
+| 03.07 | Component portability | Validated (Framer preview) | Actual BSH original project BSHMembership.tsx recognized, placeable and rendered successfully using tested body + matching named native JSX adapter. Four staging-backed drafts, 390px account layout rechecked. |
 | 04.01 | CMS-free publishing | Drafted | Private body and catalog atomic write, administrator text editor. |
 | 04.02 | Framer CMS catalog | Drafted | Safe projected metadata schema; actual collection and detail template need pilot editor. |
 | 04.03 | Framer publishing plugin | Drafted | Authenticated CMS adapter and safe preview/apply helper; actual starter plugin installation pending. |
@@ -41,10 +41,10 @@ Baseline: 46 tasks from the authorized project blueprint. Branch: `custom-member
 | 06.01 | Admin dashboard | Drafted | Member, form, content and private-work tools; pilot styling/access testing pending. |
 | 06.02 | Member administration | Drafted | Approval, tier, suspension, revocation and expiry; emulator rules pass. |
 | 06.03 | Security/abuse tests | Validated (rules) | 15 rules cases and browser access-denial workflow passed; full live audit pending. |
-| 06.04 | Workflow/accessibility tests | Partial | TypeScript and synthetic browser workflow pass; email, accessibility and live device checks pending. |
-| 06.05 | Domain cutover | Blocked | Framer pilot custom domain connected; Firebase authorized domains still include old subdomain, not current one. No DNS or Auth-domain edits made; cutover not authorized. |
+| 06.04 | Workflow/accessibility tests | Partial | TypeScript and CI browser pass; actual Framer sign-in, wrong password, logout, verification gate and 390px responsive check pass. Verified-role/email-delivery/accessibility testing pending. |
+| 06.05 | Domain cutover | Blocked | Framer pilot custom domain connected; Firebase authorized domains still include old subdomain, not current one. No DNS or Auth-domain edits made; Actual BSH original Framer project authorized for edits; release still gated by successful tests. |
 | 06.06 | Installation/handover | Drafted | Build/readme/install/cutover documentation started; pilot verification pending. |
-| 06.07 | Pilot/production approval | Blocked | GitHub, Framer and Firebase access verified; isolated staging provisioned in part. No live deployment until acceptance checks and explicit release approval. |
+| 06.07 | Pilot/production approval | Blocked | Original BSH project integration working against separate staging. Google Cloud Shell requests credential authorization to provision verified synthetic test identities; not granted. Production release blocked by remaining acceptance checks. |
 | 07.01 | Secure file storage | Deferred | Billing not approved. |
 | 07.02 | Upload/download | Deferred | Billing not approved. |
 | 07.03 | Stripe billing | Deferred | Excluded from release. |
@@ -68,3 +68,7 @@ Confirmed Firebase staging project `bsh-membership-staging` on Spark ($0), regis
 ### Framer installation checkpoint — December 19
 
 Reconnected editor, copied the complete 48,352-character verified CI bundle into `BSHMembership.tsx` and verified an exact copy before saving. Reopening the editor confirmed persistence (Framer formats the code). Created isolated `/membership-test` page in the duplicate project, node `kyIGLKk0b`. Tried a direct default exported component declaration and layout annotation in the duplicate only (adapter-only change, not yet validated); placement from Assets did not insert a visible instance. Framer build/render compatibility remains open; no page published or production content/settings changed. Next: diagnose component recognition/import compatibility, place and configure the component, enable staging authentication, execute staging tests.
+
+### Actual BSH integration checkpoint — December 20
+
+Owner clarified `stevenewton.me` is the website to leave unchanged; the original BSH Framer project (ID `1zaKWUz4i9ZwUf0Hcunq`, custom domain `bsh.stevenewton.me`) should receive the real integration. The duplicate remains an archive/test copy. No published page, DNS, production Auth or existing user changed. Added native JSX `BSHMembership.tsx` to the **original BSH project** using the exact tested core bundle and a matching component name with Framer layout controls. Configured **staging only**, and marked the following new pages Draft: `/membership` (node `qudx586Eb`), `/membership-workspace` (`TpABbM3i5`), `/membership-admin` (`zcAFaS8NP`), `/membership-content` (`PRTZwclhx`, synthetic content ID `premium`). Responsive widths fill with maximum 460 account / 820 workspaces. Verified real Framer preview render, real staging synthetic email/password sign-in, unverified-email gate, sign-out, wrong-password rejection, signup and recovery **view navigation** (no email delivery tested), guest gate on all three protected views and corrected 390px account preview. Staging Firestore site `bsh-staging` enabled, email/password Auth enabled, one synthetic unverified account created. Staging Spark $0. Cloud Shell prompts to use user's cloud credentials for this and future API calls; authorization has not been granted. Verified synthetic admin/member seed and approval, tier protection, submission/feedback live tests remain blocked until a trusted staging-only administrative method is available. No live BSH publish until successful acceptance; no root domain or existing Auth user changes.
