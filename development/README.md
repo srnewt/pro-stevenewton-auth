@@ -32,3 +32,6 @@ Run `npx playwright install chromium`, then `npm run test:e2e`. The suite starts
 Configurable submission fields support short/long text, dropdown, checkbox and date, with server-validated type, required and length constraints plus immutable submission field snapshots. The structured-form suite is part of the emulator checks.
 
 The CMS starter adapter lives in `framer-plugin/Publisher.tsx`, paired with the public-only catalog projection in `src/catalogSync.mjs`. It requires a real managed collection and editor-side testing; see `docs/PUBLISHING.md`.
+
+### Actual BSH Framer component
+The build also emits `dist/BSHMembership.tsx`, the native JSX component format that rendered in the original BSH Framer editor. Copy into a code component named `BSHMembership.tsx` and supply the selected Firebase web app's public configuration in the component controls. Keep all four routes drafts while using staging. `scripts/staging-fixtures.mjs` defaults to a dry run and refuses production; see the punch list for the remaining authorization and validation gate.
