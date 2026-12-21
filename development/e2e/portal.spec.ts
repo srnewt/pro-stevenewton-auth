@@ -45,3 +45,27 @@ test('staging seed is isolated, dry-run by default, and idempotent',async()=>{
   expect((await db.doc(`sites/${SITE}/bodies/premium`).get()).exists).toBe(true);
   expect(await seedFixtures({auth,db,apply:true})).toMatchObject({identitiesToCreate:0,documentsToCreate:0});
 });
+
+test('verified request, approval, structured response, feedback, assignment and revocation',async({page})=>{
+  test.setTimeout(90000);
+
+  const auth=getAuth(app),db=getFirestore(app),email='requester@example.test',uid='requester';
+  await auth.createUser({uid,email,password,emailVerified:true});
+  const stamp={createdAt:Timestamp.now(),updatedAt:Timestamp.now()};
+  await db.doc(`${root}/forms/structured`).set({title:'Structured intake',instructions:'Synthetic test only',published:true,fields:[{label:'Goal',type:'text',required:true,options:[]},{label:'Focus',type:'dropdown',required:true,options:['Foundations','Enterprise']}],...stamp});
+  await page.goto('/');
+  await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Request membership'})).toBeVisible();
+  await page.getByRole('button',{name:'Request access',exact:true}).click();await expect(page.getByRole('heading',{name:'Approval pending'})).toBeVisible();
+  await expect.poll(async()=>(await db.doc(`${root}/profiles/${uid}`).get()).exists).toBe(true);
+  await logout(page);await login(page,admin);await page.getByRole('button',{name:'Administration',exact:true}).click();
+  await page.getByLabel('Member',{exact:true}).selectOption(uid);await page.getByLabel('Status',{exact:true}).selectOption('active');await page.getByLabel('Tier',{exact:true}).selectOption('1');await page.getByRole('button',{name:'Save membership',exact:true}).click();await expect(page.getByText('Membership updated.',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Assignment title',{exact:true})).toBeVisible();await page.getByLabel('Assignment title',{exact:true}).fill('Synthetic assignment');await page.getByLabel('Assignment instructions',{exact:true}).fill('Synthetic assignment instructions');await page.getByRole('button',{name:'Assign task',exact:true}).click();await expect(page.getByText('Assignment saved.',{exact:true})).toBeVisible();
+  await logout(page);await login(page,email);await page.getByRole('button',{name:'Workspace',exact:true}).click();await expect(page.getByText('Synthetic assignment',{exact:true})).toBeVisible();
+  await page.getByLabel('Form',{exact:true}).selectOption('structured');await page.getByLabel('Goal',{exact:false}).fill('Synthetic structured response');await expect(page.getByRole('button',{name:'Submit',exact:true})).toBeDisabled();await page.getByLabel('Focus',{exact:false}).selectOption('Enterprise');
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();await expect(page.getByText('Structured intake · draft',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Edit draft',exact:true}).click();await page.getByRole('button',{name:'Submit',exact:true}).click();await expect(page.getByText('Structured intake · submitted',{exact:true})).toBeVisible();
+  const submission=(await db.collection(`${root}/members/${uid}/submissions`).get()).docs[0];expect(submission.get('answers')).toEqual(['Synthetic structured response','Enterprise']);
+  await logout(page);await login(page,admin);await page.getByRole('button',{name:'Administration',exact:true}).click();await page.getByLabel('Member',{exact:true}).selectOption(uid);await expect(page.getByText('Synthetic structured response',{exact:true})).toBeVisible();await page.getByLabel('Feedback for submission',{exact:true}).selectOption(submission.id);await page.getByLabel('Private feedback',{exact:true}).fill('Synthetic private feedback');await page.getByRole('button',{name:'Save feedback',exact:true}).click();await expect(page.getByText('Feedback sent privately.',{exact:true})).toBeVisible();
+  await logout(page);await login(page,email);await page.getByRole('button',{name:'Workspace',exact:true}).click();await expect(page.getByText('Synthetic private feedback',{exact:true})).toBeVisible();
+  await db.doc(`${root}/members/${uid}`).update({status:'revoked',updatedAt:Timestamp.now()});await expect(page.getByRole('heading',{name:'Access unavailable'})).toBeVisible();await expect(page.getByText('Synthetic private feedback',{exact:true})).toHaveCount(0);
+});
