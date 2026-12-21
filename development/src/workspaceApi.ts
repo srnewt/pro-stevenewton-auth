@@ -1,5 +1,5 @@
 import type { Auth } from 'firebase/auth';
-import { type Firestore, type Query, type DocumentData, collection, query, where, getDocsFromServer, getDocFromServer, addDoc, doc, setDoc, updateDoc, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore';
+import { type Firestore, type Query, type DocumentData, collection, query, where, getDocs as getDocsFromServer, getDoc as getDocFromServer, addDoc, doc, setDoc, updateDoc, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore/lite';
 import type { Member } from './membership';
 import { assertId } from './ids';
 
