@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseOptions } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, reload, type User } from 'firebase/auth';
-import { getFirestore, initializeFirestore, connectFirestoreEmulator, doc, getDocFromServer, setDoc, serverTimestamp, onSnapshot, type Timestamp, type Unsubscribe } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc as getDocFromServer, setDoc, serverTimestamp, type Timestamp } from 'firebase/firestore/lite';
 import { workspaceApi } from "./workspaceApi";
 import { assertId } from "./ids";
 
@@ -27,10 +27,10 @@ export function createPortal({firebase,siteId,emulator=false}:Config) {
   const name = `membership-${firebase.projectId}-${firebase.appId}`;
   const app=getApps().find(a=>a.name===name) ?? initializeApp(firebase,name);
   const auth=getAuth(app);
-  // Framer preview can run behind a buffering proxy. Close the transport response
-  // after each server event rather than relying on a continuously open stream.
-  // Use the same settings on repeated initialization; emulators retain their default transport.
-  const db=emulator?getFirestore(app):initializeFirestore(app,{experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false});
+  // Firestore Lite uses server-only HTTP requests and has no persistent local data cache.
+  // All member, content and workspace requests continue to use Firebase Auth ID tokens
+  // and the same Firestore rules, without relying on the blocked WebChannel transport.
+  const db=getFirestore(app);
   if (emulator && firebase.projectId!=="demo-membership") throw new Error("Emulator mode requires a demo project.");
   if (emulator && !emulatorApps.has(name)) { connectAuthEmulator(auth,"http://127.0.0.1:9199",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8180);emulatorApps.add(name); }
   if (!emulator && emulatorApps.has(name)) throw new Error("Demo app cannot connect to a live service.");
@@ -42,41 +42,60 @@ export function createPortal({firebase,siteId,emulator=false}:Config) {
     if(member.status!=='active' || (member.expiresAt && member.expiresAt.toMillis()<=Date.now())) return {kind:'denied',user,member};
     return {kind:'active',user,member};
   };
-  function subscribe(next:(state:PortalState)=>void):Unsubscribe {
-    let stop:Unsubscribe|undefined, seq=0, timer:ReturnType<typeof setTimeout>|undefined, connectionTimer:ReturnType<typeof setTimeout>|undefined, connectionTimedOut=false;
-    const clearConnectionTimer=()=>{clearTimeout(connectionTimer);connectionTimer=undefined;connectionTimedOut=false;};
-    const waitForServer=(run:number,user?:User)=>{
-      if(connectionTimer!==undefined)return;
-      connectionTimer=setTimeout(()=>{if(run===seq){connectionTimedOut=true;next({kind:'error',user,error:'Unable to reach the membership service. Check your connection, then retry.'});}},15000);
+  function subscribe(next:(state:PortalState)=>void):()=>void {
+    // Poll the authenticated membership record, keeping the previously verified state
+    // only for a bounded interval. Server rules continue to enforce every operation.
+    // Emulator interval is shorter solely to keep the end-to-end suite fast.
+    const pollMs=emulator?1000:8000, deadlineMs=12000;
+    let seq=0, pollTimer:ReturnType<typeof setTimeout>|undefined,
+      expiryTimer:ReturnType<typeof setTimeout>|undefined, deadline:ReturnType<typeof setTimeout>|undefined;
+    const clearTimers=()=>{clearTimeout(pollTimer);clearTimeout(expiryTimer);clearTimeout(deadline);};
+    const timeout=(run:number,user?:User)=>{
+      clearTimeout(deadline);
+      deadline=setTimeout(()=>{
+        if(run!==seq)return;
+        seq++;clearTimers();next({kind:'error',user,error:'Unable to reach the membership service. Check your connection, then retry.'});
+      },deadlineMs);
     };
-    waitForServer(seq,auth.currentUser??undefined);
+    timeout(seq,auth.currentUser??undefined);
     const unsubscribe=onAuthStateChanged(auth,async user=>{
-      const run=++seq; stop?.(); clearTimeout(timer); clearConnectionTimer(); next({kind:'loading'});
+      const run=++seq;clearTimers();next({kind:'loading'});
       if(!user){next({kind:'guest'});return;}
-      waitForServer(run,user);
+      timeout(run,user);
+      const fail=(error:unknown)=>{
+        if(run!==seq)return;seq++;clearTimers();next({kind:'error',user,error:message(error)});
+      };
       try {
         await reload(user);
         if(run!==seq)return;
-        if(!user.emailVerified){clearConnectionTimer();next({kind:'unverified',user});return;}
-        // A refreshed ID token contains the verified-email claim used by the rules.
+        if(!user.emailVerified){clearTimers();next({kind:'unverified',user});return;}
         await user.getIdToken(true);
         if(run!==seq)return;
-        stop=onSnapshot(membership(user.uid),{includeMetadataChanges:true},snap=>{
+        let lastKey='';
+        const refresh=async()=>{
           if(run!==seq)return;
-          clearTimeout(timer);
-          // Cached membership is not an authorization signal. Never show stale private data.
-          if(snap.metadata.fromCache || snap.metadata.hasPendingWrites){if(!connectionTimedOut)next({kind:'loading'});waitForServer(run,user);return;}
-          clearConnectionTimer();
-          const m=snap.exists()?snap.data() as Member:undefined;
-          next(showMember(user,m));
-          if(m?.expiresAt && m.status==='active') {
-            const delay=m.expiresAt.toMillis()-Date.now();
-            if(delay>0 && delay<=2147483647) timer=setTimeout(()=>{if(run===seq)next({kind:'denied',user,member:m});},delay);
-          }
-        },error=>{if(run===seq){clearConnectionTimer();clearTimeout(timer);next({kind:'error',user,error:message(error)});}});
-      } catch(error) { if(run===seq){clearConnectionTimer();next({kind:'error',user,error:message(error)});} }
+          timeout(run,user);
+          try {
+            const snap=await getDocFromServer(membership(user.uid));
+            if(run!==seq)return;
+            clearTimeout(deadline);clearTimeout(expiryTimer);
+            const member=snap.exists()?snap.data() as Member:undefined;
+            const state=showMember(user,member);
+            const key=JSON.stringify([state.kind,member?.role,member?.status,member?.tier,member?.expiresAt?.toMillis()]);
+            if(key!==lastKey){lastKey=key;next(state);}
+            if(member?.expiresAt&&state.kind==='active'){
+              const delay=member.expiresAt.toMillis()-Date.now();
+              if(delay>0&&delay<=2147483647)expiryTimer=setTimeout(()=>{
+                if(run!==seq)return;lastKey='';next({kind:'denied',user,member});
+              },delay);
+            }
+            pollTimer=setTimeout(()=>void refresh(),pollMs);
+          }catch(error){fail(error);}
+        };
+        await refresh();
+      }catch(error){fail(error);}
     });
-    return ()=>{seq++;stop?.();clearTimeout(timer);clearConnectionTimer();unsubscribe();};
+    return ()=>{seq++;clearTimers();unsubscribe();};
   }
   return {
     subscribe, auth, workspace: workspaceApi(db,auth,siteId),
