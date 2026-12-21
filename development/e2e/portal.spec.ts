@@ -26,3 +26,22 @@ test('account, protected content, private form and admin review across users',as
   await page.getByRole('button',{name:'Administration',exact:true}).click();await page.getByLabel('Member',{exact:true}).selectOption('alice');await expect(page.getByText('Alice synthetic private submission',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Mark reviewed',exact:true}).click();await expect(page.locator('strong').filter({hasText:/^intake · reviewed$/})).toBeVisible();
 });
 test.afterEach(async({page},info)=>{if(info.status!==info.expectedStatus)console.log('Synthetic preview body at failure:',(await page.locator('body').innerText()).slice(0,3500))});
+
+test('staging seed is isolated, dry-run by default, and idempotent',async()=>{
+  const {validateTarget,seedFixtures,SITE}=await import('../scripts/staging-fixtures.mjs');
+  const auth=getAuth(app),db=getFirestore(app);
+  expect(()=>validateTarget('prosnme','prosnme',true,{})).toThrow();
+  expect(()=>validateTarget(projectId,projectId,true,{})).toThrow();
+  expect(()=>validateTarget(projectId,'wrong',true)).toThrow();
+  expect(validateTarget(projectId,projectId,true)).toBe(true);
+  const plan=await seedFixtures({auth,db});
+  expect(plan.identitiesToCreate).toBe(4);
+  expect((await db.doc(`sites/${SITE}/catalog/premium`).get()).exists).toBe(false);
+  const passwords=Object.fromEntries(['admin','pro','free','applicant'].map(role=>[`bsh-fixture-${role}`,`SyntheticEmulatorPassword123-${role}!`]));
+  await seedFixtures({auth,db,apply:true,passwords});
+  expect((await auth.getUser('bsh-fixture-admin')).emailVerified).toBe(true);
+  expect((await db.doc(`sites/${SITE}/members/bsh-fixture-admin`).get()).get('role')).toBe('admin');
+  expect((await db.doc(`sites/${SITE}/members/bsh-fixture-applicant`).get()).exists).toBe(false);
+  expect((await db.doc(`sites/${SITE}/bodies/premium`).get()).exists).toBe(true);
+  expect(await seedFixtures({auth,db,apply:true})).toMatchObject({identitiesToCreate:0,documentsToCreate:0});
+});
