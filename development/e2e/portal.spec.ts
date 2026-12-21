@@ -69,3 +69,19 @@ test('verified request, approval, structured response, feedback, assignment and 
   await logout(page);await login(page,email);await page.getByRole('button',{name:'Workspace',exact:true}).click();await expect(page.getByText('Synthetic private feedback',{exact:true})).toBeVisible();
   await db.doc(`${root}/members/${uid}`).update({status:'revoked',updatedAt:Timestamp.now()});await expect(page.getByRole('heading',{name:'Access unavailable'})).toBeVisible();await expect(page.getByText('Synthetic private feedback',{exact:true})).toHaveCount(0);
 });
+
+test('unreachable membership service fails closed and permits recovery',async({page})=>{
+  test.setTimeout(60000);
+  await page.goto('/');
+  await page.route('http://127.0.0.1:8180/**',route=>route.abort('connectionfailed'));
+  await page.getByLabel('Email',{exact:true}).fill(alice);
+  await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Unable to verify access'})).toBeVisible({timeout:25000});
+  await expect(page.getByRole('heading',{name:'Your membership'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Retry',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+  await page.unroute('http://127.0.0.1:8180/**');
+  await page.getByRole('button',{name:'Retry',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Your membership'})).toBeVisible({timeout:25000});
+});
