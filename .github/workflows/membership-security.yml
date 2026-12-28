@@ -15,11 +15,12 @@ jobs:
       run:
         working-directory: development
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - uses: actions/setup-java@v4
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -30,14 +31,14 @@ jobs:
       - run: node --test tests/catalog-sync.test.mjs tests/notion-export.test.mjs
 
       - run: npm run build:framer
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: framer-membership-component
           path: development/dist/
           if-no-files-found: error
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: synthetic-browser-test-errors
